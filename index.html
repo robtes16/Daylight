@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Daylight</title>
+<meta name="claude:search" content="Sunrise and sunset list. Shows every day with its sunrise time, sunset time and hours of daylight for a chosen place, picked by search, coordinates or the device's location. A plain scrolling table under a sky-blue header with a rising sun, with a thin bar per day showing when it is light, the moon phase, and full moons marked. The longest and shortest day of each year get a soft colored band behind their row. A settings button switches between automatic, light and dark. Also known as a sunrise sunset calendar or day length table.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Daylight">
+<meta name="theme-color" content="#7ccbf5" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0d5f92" media="(prefers-color-scheme:dark)">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10181d);--ink:light-dark(#0d2b3e,#eef6fa);--soft:light-dark(#567082,#9fb3bf);--line:light-dark(#e3edf2,#26343c);--sky1:light-dark(#7ccbf5,#0d5f92);--sky2:light-dark(#d8f1fd,#3593c4);--sun:light-dark(#f7b500,#ffcf4a);--disc:light-dark(#ffd034,#ffd65c);--today:light-dark(#fff3c4,#17425b);--key:#0b74b0;--btn:light-dark(#eaf4fa,#1f2e37);--warn:light-dark(#b3261e,#ff9d94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;overflow:hidden}
+button,input{font:inherit;color:inherit;border:0;border-radius:12px;min-height:44px;-webkit-tap-highlight-color:transparent}
+button{cursor:pointer}button:hover{filter:brightness(.94)}button:active{filter:brightness(.88)}
+@media(prefers-color-scheme:dark){button:hover{filter:brightness(1.18)}}
+:root[data-mode=light] button:hover,.sky button:hover{filter:brightness(.94)}:root[data-mode=dark] dialog button:hover{filter:brightness(1.18)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+</style>
+<script>try{const m=localStorage.getItem('daylight-mode');if(m==='light'||m==='dark')document.documentElement.dataset.mode=m}catch{}</script>
+</head><body>
+<style>
+header{border-bottom:1px solid var(--line)}
+.sky{position:relative;overflow:hidden;background:linear-gradient(var(--sky1),var(--sky2));padding:calc(12px + env(safe-area-inset-top)) 16px 16px}
+.sky>div,.cols{position:relative;max-width:640px;margin-inline:auto}
+.sky svg{position:absolute;left:50%;bottom:0;width:340px;height:120px;margin-left:-130px;pointer-events:none}
+.sky circle{fill:var(--disc)}.sky .glow{fill:#fffbe6}.sky path{fill:#fff}
+.edge{padding:0 16px}
+.bar{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#place{background:none;padding:4px 10px;margin-left:-10px;text-align:left;font-size:26px;font-weight:700;line-height:1.1;text-shadow:0 0 8px var(--sky1),0 0 3px var(--sky1)}.sky #place:hover{background:#fff4;filter:none}#place{flex:0 1 auto;margin-right:auto}
+#place small{display:block;font-size:14px;font-weight:400;margin-top:4px}
+#gear{flex:none;width:44px;margin:0 -12px 0 -8px;padding:0;background:none;color:var(--ink);display:grid;place-items:center}.sky #gear:hover{background:#fff4;filter:none}.sky #gear svg{position:static;width:24px;height:24px;margin:0}.sky #gear path{fill:currentColor}
+#today{flex:none;background:#fff;color:#0b4a70;padding:0 16px;font-weight:600}
+.row{display:grid;grid-template-columns:minmax(0,2.65fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr);gap:6px}
+.cols{font-size:14px;font-weight:600;padding:12px 0 8px}
+.cols span+span,.row b+*,.row b~*{text-align:right}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px env(safe-area-inset-bottom)}
+#list{max-width:640px;margin:auto;position:relative}
+h2{position:sticky;top:-2px;z-index:1;margin:0 -16px;padding:16px 16px 6px;font-size:20px;background:var(--bg)}
+.day{padding:9px 0 0;border-bottom:1px solid var(--line)}
+.day{align-items:center}.day b{font-weight:400;white-space:nowrap;display:flex;align-items:center;gap:15px}
+.day s{flex:none;width:26px;height:26px;border-radius:50%;background:url(moon.webp) 0 0/260px 156px;text-decoration:none}.south s{transform:rotate(180deg)}
+.full s{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--sun),0 0 12px 5px color-mix(in srgb,var(--sun) 55%,transparent)}
+.day span{white-space:nowrap}
+.day u{text-decoration:none;font-weight:600}
+.long,.short{position:relative;isolation:isolate}.long::before,.short::before{content:"";position:absolute;z-index:-1;top:3px;bottom:12px;left:33px;right:-8px;border-radius:8px}
+.day.long .we,.day.short .we{color:inherit}
+.long::before{background:color-mix(in srgb,var(--sun) 55%,transparent)}.short::before{background:color-mix(in srgb,light-dark(#0b74b0,#7ccbf5) 32%,transparent)}
+@media(max-width:379px){.row{gap:4px;grid-template-columns:minmax(0,2.4fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr)}.day{font-size:15px}.day b{gap:12px}}.day .we{color:var(--soft)}
+.day i{grid-column:1/-1;height:3px;border-radius:2px;margin-bottom:6px;background:linear-gradient(var(--sun),var(--sun)) no-repeat var(--line)}
+.now{background:var(--today);box-shadow:0 0 0 8px var(--today);border-radius:4px;border-color:transparent;font-weight:700;margin-block:8px}.now b{font-weight:700}
+.now i{background-color:light-dark(#ecdc9d,#2f6482)}
+#msg{color:var(--warn);font-size:15px;padding-top:10px;max-width:640px;margin:auto}#msg:empty{display:none}
+</style>
+<header><div class="sky"><svg viewBox="0 0 340 120" aria-hidden="true"><g opacity=".22"><circle class="glow" cx="170" cy="120" r="112"/></g><g opacity=".3"><circle class="glow" cx="170" cy="120" r="82"/></g><circle cx="170" cy="120" r="54"/><path opacity=".55" d="M196 120a15 15 0 0 1 17-20 23 23 0 0 1 43-3 17 17 0 0 1 24 23z"/><path opacity=".4" d="M66 120a12 12 0 0 1 14-15 18 18 0 0 1 33 0 13 13 0 0 1 17 15z"/></svg><div class="bar"><button id="place"></button><button id="today"></button><button id="gear"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10.0 4.7L10.0 1.8L14.0 1.8L14.0 4.7L15.7 5.4L17.8 3.4L20.6 6.2L18.6 8.3L19.3 10.0L22.2 10.0L22.2 14.0L19.3 14.0L18.6 15.7L20.6 17.8L17.8 20.6L15.7 18.6L14.0 19.3L14.0 22.2L10.0 22.2L10.0 19.3L8.3 18.6L6.2 20.6L3.4 17.8L5.4 15.7L4.7 14.0L1.8 14.0L1.8 10.0L4.7 10.0L5.4 8.3L3.4 6.2L6.2 3.4L8.3 5.4ZM12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2Z"/></svg></button></div>
+</div>
+<div class="edge"><div id="msg" role="status"></div><div class="row cols"><span id="c1"></span><span id="c2"></span><span id="c3"></span><span id="c4"></span></div></div></header>
+<main id="scroll" tabindex="-1"><div id="list"></div></main>
+<style>
+dialog{width:min(480px,100vw - 24px);max-height:min(640px,86%);margin:max(12px,env(safe-area-inset-top)) auto auto;border:0;border-radius:18px;padding:16px;background:var(--bg);color:var(--ink);box-shadow:0 12px 50px #0006}
+dialog[open]{display:flex;flex-direction:column;gap:12px}dialog::backdrop{background:#0007}
+dialog h3{margin:0;font-size:20px}dialog .bar button{background:var(--btn);padding:0 16px}
+#auto{background:var(--key);color:#fff;font-weight:600;padding:0 16px}#auto[hidden]{display:none}
+#q{width:100%;background:var(--btn);padding:0 14px}
+#modes{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--btn)}#modes button{background:var(--btn);border-radius:10px;padding:0 4px}#modes button[aria-checked=true]{background:var(--key);color:#fff;font-weight:600}
+#set h4{margin:0;font-size:15px;font-weight:600}
+#res{overflow-y:auto;margin:0 -8px}#res button{display:block;width:100%;text-align:left;background:var(--bg);padding:8px}
+#res small,.note{color:var(--soft);font-size:14px}.note{margin:0}#res p{margin:8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<dialog id="dlg" aria-labelledby="dt"><div class="bar"><h3 id="dt"></h3><button id="cancel"></button></div>
+<button id="auto"></button>
+<input id="q" type="text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+<div id="res"></div><p class="note" id="note"></p></dialog>
+<dialog id="set" aria-labelledby="st"><div class="bar"><h3 id="st"></h3><button id="done"></button></div>
+<h4 id="ml"></h4><div id="modes" role="radiogroup" aria-labelledby="ml"><button role="radio" data-m="auto"></button><button role="radio" data-m="light"></button><button role="radio" data-m="dark"></button></div><p class="note" id="ver"></p></dialog>
+<script>
+{
+const $=i=>document.getElementById(i),D=864e5,R=Math.PI/180;
+const VERSION='0.14 beta';
+const nl=(navigator.language||'en').toLowerCase().startsWith('nl'),L=nl?'nl-NL':'en-GB';
+const T=nl?{day:'Dag',rise:'Op',set:'Onder',len:'Licht',today:'Vandaag',loc:'Locatie',cancel:'Annuleer',set2:'Instellingen',done:'Gereed',ver:'Versie',look:'Weergave',mAuto:'Automatisch',mLight:'Licht',mDark:'Donker',auto:'Gebruik huidige locatie',ph:'Zoek een plaats',note:'Coördinaten kan ook, zoals 52.37, 4.90',cur:'Huidige locatie',tap:'Tik om te wijzigen',none:'Geen plaats gevonden',busy:'Locatie zoeken…',err:'Locatie niet beschikbaar. Kies een plaats of sta locatie toe in de instellingen van je browser.',full:'Volle maan',long:'Langste dag',short:'Kortste dag',load:'Plaatsenlijst kon niet laden. Coördinaten invullen werkt wel.',h:'u'}
+:{day:'Day',rise:'Sunrise',set:'Sunset',len:'Daylight',today:'Today',loc:'Location',cancel:'Cancel',set2:'Settings',done:'Done',ver:'Version',look:'Appearance',mAuto:'Automatic',mLight:'Light',mDark:'Dark',auto:'Use Current Location',ph:'Search for a place',note:'Coordinates work too, such as 52.37, 4.90',cur:'Current location',tap:'Tap to change',none:'No place found',busy:'Finding your location…',err:'Location not available. Choose a place, or allow location access in your browser settings.',full:'Full moon',long:'Longest day',short:'Shortest day',load:'The list of places could not load. Entering coordinates still works.',h:'h'};
+document.documentElement.lang=nl?'nl':'en';
+for(const[i,t]of[['c1',T.day],['c2',T.rise],['c3',T.set],['c4',T.len],['today',T.today],['dt',T.loc],['cancel',T.cancel],['auto',T.auto],['note',T.note],['st',T.set2],['done',T.done],['ml',T.look],['ver',`Daylight by Rob Tesselaar • ${T.ver} ${VERSION}`]])$(i).textContent=t;
+$('q').placeholder=T.ph;$('q').setAttribute('aria-label',T.ph);
+const framed=window.top!==window.self,canLocate=!framed&&'geolocation'in navigator;
+$('auto').hidden=!canLocate;
+const devTz=Intl.DateTimeFormat().resolvedOptions().timeZone;
+let loc={name:'Amsterdam',lat:52.374,lon:4.89,tz:'Europe/Amsterdam'},saved=null;
+try{saved=JSON.parse(localStorage.getItem('daylight-loc'));if(saved&&isFinite(saved.lat)&&isFinite(saved.lon))loc=saved;else saved=null}catch{}
+
+// Sun position (NOAA / Meeus): declination and equation of time at a moment
+function sun(ms){const t=(ms/D+2440587.5-2451545)/36525,m=(357.52911+t*(35999.05029-.0001537*t))*R,l0=280.46646+t*(36000.76983+.0003032*t),e=.016708634-t*.000042037,
+ c=Math.sin(m)*(1.914602-t*.004817)+Math.sin(2*m)*(.019993-.000101*t)+Math.sin(3*m)*.000289,om=(125.04-1934.136*t)*R,lam=(l0+c-.00569-.00478*Math.sin(om))*R,
+ ep=(23.439291-.0130042*t+.00256*Math.cos(om))*R,y=Math.tan(ep/2)**2,l=l0*R;
+ return{d:Math.asin(Math.sin(ep)*Math.sin(lam)),q:4/R*(y*Math.sin(2*l)-2*e*Math.sin(m)+4*e*y*Math.sin(m)*Math.cos(2*l)-.5*y*y*Math.sin(4*l)-1.25*e*e*Math.sin(2*m))}}
+// day = UTC midnight of the calendar date; result in ms, or polar day / night
+function times(day,lat,lon){const at=(ms,s)=>{const p=sun(ms),h=(Math.sin(-.833*R)-Math.sin(lat*R)*Math.sin(p.d))/(Math.cos(lat*R)*Math.cos(p.d));
+  if(s&&Math.abs(h)>1)return h>1?'night':'day';return day+(720-4*lon-p.q+s*4*Math.acos(Math.max(-1,Math.min(1,h)))/R)*6e4};
+ const n=at(day+D/2-lon*24e4,0),r=[];for(const s of[-1,1]){let v=n;for(let i=0;i<4;i++){v=at(v,s);if(typeof v=='string')return{polar:v,noon:n}}r.push(v)}return{rise:r[0],set:r[1],noon:n}}
+self.sunTimes=times;
+// Moon: angle from the sun in degrees (0 new, 90 first quarter, 180 full), Meeus
+function moon(ms){const t=(ms/D+2440587.5+8e-4-2451545)/36525,S=x=>Math.sin(x*R),d=297.8501921+445267.1114034*t-.0018819*t*t,m=357.5291092+35999.0502909*t,n=134.9633964+477198.8675055*t+.0087414*t*t,f=93.272095+483202.0175233*t-.0036539*t*t,
+ a=d+6.288774*S(n)+1.274027*S(2*d-n)+.658314*S(2*d)+.213618*S(2*n)-.185116*S(m)-.114332*S(2*f)+.058793*S(2*d-2*n)+.057066*S(2*d-m-n)+.053322*S(2*d+n)+.045758*S(2*d-m)-.040923*S(m-n)-.03472*S(d)-.030383*S(m+n)+.015327*S(2*d-2*f)-.012528*S(n+2*f)+.01098*S(n-2*f)+.010675*S(4*d-n)+.010034*S(3*n)
+ +.008548*S(4*d-2*n)-.007888*S(2*d+m-n)-.006766*S(2*d+m)-.005163*S(d-n)+.004987*S(d+m)+.004036*S(2*d-m+n)+.003994*S(2*d+2*n)+.003861*S(4*d)+.003665*S(2*d-3*n)-.002689*S(m-2*n)-.002602*S(2*d-n+2*f)+.00239*S(2*d-m-2*n)-.002348*S(d+n)+.002236*S(2*d-2*m)-.00212*S(m+2*n)-.002069*S(2*m)+.002048*S(2*d-2*m-n)-.001773*S(2*d+n-2*f)-.001595*S(2*d+2*f)+.001215*S(4*d-m-n)-.00111*S(2*n+2*f)+.003958*S(119.75+131.849*t)+.00569
+ -1.914602*S(m)-.019993*S(2*m)-.000289*S(3*m);return((a%360)+360)%360}
+// Moments of full moon between two times
+function fulls(from,to){const o=[];for(let v=from;v<to;){let x=v+((540-moon(v))%360)/360*29.530589*D;for(let i=0;i<8;i++)x-=(((moon(x)-180+540)%360)-180)/360*29.530589*D;if(x<to&&x>=from)o.push(x);v=x+20*D}return o}
+self.fullMoons=fulls;
+
+const todayUTC=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:loc.tz,year:'numeric',month:'numeric',day:'numeric'}).formatToParts(new Date).map(x=>[x.type,+x.value]));return Date.UTC(p.year,p.month-1,p.day)};
+const fd=new Intl.DateTimeFormat(L,{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}),fm=new Intl.DateTimeFormat(L,{month:'long',year:'numeric',timeZone:'UTC'});
+const two=n=>String(n).padStart(2,'0'),cap=s=>s[0].toUpperCase()+s.slice(1);
+let drawn=0,rows=[];
+function draw(){
+ const now=todayUTC(),y=new Date(now).getUTCFullYear(),ft=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:loc.tz});
+ drawn=now;rows=[];let h='',mon=-1;
+ const ext={},y0=d=>new Date(d).getUTCFullYear();
+ for(let d=Date.UTC(y,0,1);d<Date.UTC(y+2,0,1);d+=D){const t=times(d,loc.lat,loc.lon);if(t.polar)continue;const L=t.set-t.rise,e=ext[y0(d)]??={max:-1,min:1e12};if(L>e.max){e.max=L;e.hi=d}if(L<e.min){e.min=L;e.lo=d}}
+ const fk=new Intl.DateTimeFormat('en-CA',{timeZone:loc.tz,year:'numeric',month:'2-digit',day:'2-digit'}),full=new Map(fulls(Date.UTC(y,0,1)-2*D,Date.UTC(y+2,0,1)+2*D).map(x=>{x=Math.round(x/6e4)*6e4;return[fk.format(x),ft.format(x)]}));
+ for(let d=Date.UTC(y,0,1);d<Date.UTC(y+2,0,1);d+=D){
+  const dt=new Date(d),t=times(d,loc.lat,loc.lon),w=dt.getUTCDay();
+  if(dt.getUTCMonth()!==mon){mon=dt.getUTCMonth();h+=(h?'</section>':'')+`<section><h2>${cap(fm.format(dt))}</h2>`}
+  let a='–',b='–',len,x=0,wd=0;
+  if(t.polar){len=t.polar=='day'?24*60:0;wd=len?100:0}
+  else{const r=Math.round(t.rise/6e4)*6e4,s=Math.round(t.set/6e4)*6e4;a=ft.format(r);b=ft.format(s);len=Math.round((t.set-t.rise)/6e4);const m=+a.slice(0,2)*60+ +a.slice(3);wd=len/14.4;x=Math.min(m/14.4,100-wd)}
+  const n=cap(fd.format(dt).replace(',','').replace(/\.$/,'')),q=`${Math.floor(len/60)}${T.h} ${two(len%60)}m`;
+  const ex=t.polar?'':d===ext[y0(d)]?.hi?'long':d===ext[y0(d)]?.lo?'short':'';
+  const fm1=full.get(dt.toISOString().slice(0,10)),k=fm1?30:Math.round(moon(t.noon)/6)%60;
+  rows.push({[T.day]:n+' '+dt.getUTCFullYear()+(fm1?` (${T.full} ${fm1})`:'')+(ex?` (${ex==='long'?T.long:T.short})`:''),[T.rise]:a,[T.set]:b,[T.len]:q});
+  h+=`<div class="row day${d===now?' now':''}${fm1?' full':''}${ex?' '+ex:''}"${d===now?' id="now" aria-current="date"':''}><b${w%6?'':' class="we"'}><s ${fm1?`role="img" aria-label="${T.full}" title="${T.full} ${fm1}"`:'aria-hidden="true"'} style="background-position:-${k%10*26}px -${(k/10|0)*26}px"></s>${n}</b><span>${a}</span><span>${b}</span><span>${ex?`<u title="${ex==='long'?T.long:T.short}">${q}</u>`:q}</span><i style="background-size:${wd.toFixed(1)}% 100%;background-position:${wd>99.9?0:(x/(100-wd)*100).toFixed(1)}% 0"></i></div>`}
+ $('list').innerHTML=h+'</section>';$('list').className=loc.lat<0?'south':'';
+ $('place').textContent=loc.name||T.cur;const s=document.createElement('small');s.textContent=loc.auto?T.cur:T.tap;$('place').append(s);
+ toToday()}
+function toToday(){const n=$('now'),m=$('scroll');m.scrollTop+=n.getBoundingClientRect().top-m.getBoundingClientRect().top-60}
+function set(l){loc=l;try{localStorage.setItem('daylight-loc',JSON.stringify(l))}catch{}$('msg').textContent='';if($('dlg').open)$('dlg').close();draw()}
+
+let data=null;const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const load=()=>data??=fetch('cities.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>j.cities.map(c=>({name:c[0],cc:c[1],lat:c[2],lon:c[3],tz:j.zones[c[4]],k:fold(c[0]+'|'+c[5]).split('|')}))).catch(e=>{data=null;throw e});
+async function near(la,lo){let b=null,m=1e9;for(const c of await load()){let x=Math.abs(c.lon-lo);x=Math.min(x,360-x)*Math.cos(la*R);const q=x*x+(c.lat-la)**2;if(q<m){m=q;b=c}}return{...b,dist:Math.sqrt(m)*111}}
+function locate(quiet){if(!quiet)$('msg').textContent=T.busy;if($('dlg').open)$('dlg').close();
+ navigator.geolocation.getCurrentPosition(async p=>{const lat=p.coords.latitude,lon=p.coords.longitude;let c=null;try{c=await near(lat,lon)}catch{}
+  set({name:c&&c.dist<30?c.name:'',lat,lon,tz:devTz,auto:true})},()=>{$('msg').textContent=quiet&&saved?'':T.err},{timeout:15e3,maximumAge:6e5})}
+let cn=null;try{cn=new Intl.DisplayNames(L,{type:'region'})}catch{}
+let seq=0;
+async function find(){const my=++seq,v=$('q').value.trim(),res=$('res'),say=t=>{const p=document.createElement('p');p.textContent=t;res.replaceChildren(p)};
+ if(!v)return res.replaceChildren();
+ const add=(n,sub,l)=>{const b=document.createElement('button'),s=document.createElement('small');b.textContent=n+' ';s.textContent=sub;b.append(s);b.onclick=()=>set(l);res.append(b)};
+ const g=v.match(/^(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)$/);
+ if(g){const la=+g[1],lo=+g[2];if(Math.abs(la)>90||Math.abs(lo)>180)return say(T.none);let c=null;try{c=await near(la,lo)}catch{}if(my!==seq)return;res.replaceChildren();
+  return add(`${la}, ${lo}`,c?c.tz.replace(/_/g,' '):devTz,{name:`${la}, ${lo}`,lat:la,lon:lo,tz:c?c.tz:devTz})}
+ let all;try{all=await load()}catch{return say(T.load)}if(my!==seq)return;
+ const k=fold(v),hit=[[],[],[]];for(const c of all){const i=c.k.includes(k)?0:c.k.some(x=>x&&x.startsWith(k))?1:c.k.some(x=>x.includes(k))?2:-1;if(i>=0)hit[i].push(c)}
+ const out=hit.flat().slice(0,30);if(!out.length)return say(T.none);res.replaceChildren();res.scrollTop=0;
+ for(const c of out)add(c.name,cn?cn.of(c.cc):c.cc,{name:c.name,lat:c.lat,lon:c.lon,tz:c.tz})}
+$('place').onclick=()=>{$('q').value='';$('res').replaceChildren();$('dlg').showModal();if(canLocate)$('dlg').focus();else $('q').focus();load().catch(()=>{})};
+$('cancel').onclick=()=>$('dlg').close();for(const d of[$('dlg'),$('set')])d.onclick=e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientY>r.bottom||e.clientY<r.top||e.clientX<r.left||e.clientX>r.right)d.close()}};
+// Appearance: automatic follows the device, light and dark are remembered
+const root=document.documentElement,radios=[...document.querySelectorAll('#modes button')],metas=[...document.querySelectorAll('meta[name=theme-color]')],tints=metas.map(m=>m.content);
+function mode(m,keep){if(m==='auto')delete root.dataset.mode;else root.dataset.mode=m;metas.forEach((x,i)=>x.content=m==='auto'?tints[i]:tints[m==='light'?0:1]);
+ for(const b of radios){const on=b.dataset.m===m;b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1}if(keep)try{localStorage.setItem('daylight-mode',m)}catch{}}
+radios.forEach((b,i)=>{b.textContent=[T.mAuto,T.mLight,T.mDark][i];b.onclick=()=>mode(b.dataset.m,true);b.onkeydown=e=>{const k={ArrowRight:1,ArrowDown:1,ArrowLeft:2,ArrowUp:2}[e.key];if(k){e.preventDefault();const n=radios[(i+k)%3];mode(n.dataset.m,true);n.focus()}}});
+mode(root.dataset.mode||'auto');
+$('gear').setAttribute('aria-label',T.set2);$('gear').title=T.set2;$('gear').onclick=()=>$('set').showModal();$('done').onclick=()=>$('set').close();
+$('q').oninput=find;$('q').onkeydown=e=>{if(e.key==='Enter')$('res').querySelector('button')?.click()};
+$('auto').onclick=()=>locate(false);$('today').onclick=toToday;
+addEventListener('claude:export',e=>e.detail.setRows('#list',rows));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&todayUTC()!==drawn)draw()});
+draw();
+if(canLocate&&(!saved||loc.auto))locate(true);
+if(!framed&&'serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script></body></html>
